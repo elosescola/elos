@@ -1,0 +1,1 @@
+# Pasta de componentes compartilhados

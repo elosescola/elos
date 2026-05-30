@@ -1,3 +1,55 @@
+---
+
+# Arquitetura do Projeto Elos
+
+O Elos segue uma arquitetura em camadas, baseada em Clean Architecture, DDD e Modular Monolith, garantindo separação de responsabilidades, testabilidade, escalabilidade e segurança desde o MVP.
+
+## Estrutura de Pastas (MVP)
+
+```
+src/
+  domain/            # Núcleo de regras de negócio (entidades, value objects, serviços, eventos)
+  application/       # Orquestração de casos de uso (use cases, DTOs, validação, auth context)
+  infrastructure/    # Implementação de interfaces (banco, cache, fila, storage, IA, logger, config, http)
+  api/               # Rotas, controllers, middlewares, schemas
+  presentation/      # PWA, painel admin, futuros apps
+  shared/            # Utilitários, tipos, constantes, erros
+
+tests/               # Testes de unidade, integração, e2e, segurança
+public/              # Assets públicos
+config/              # Configurações de ambiente
+scripts/             # Scripts auxiliares
+```
+
+## Princípios Arquiteturais
+
+1. **Segurança por design**
+2. **Separação de responsabilidades**
+3. **Regra de negócio em um único lugar**
+4. **Escala horizontal por padrão**
+5. **Testabilidade como requisito**
+6. **Observabilidade nativa**
+7. **Falha controlada**
+8. **Evolução sem reescrita**
+
+## Convenções
+- Domínio não depende de infraestrutura.
+- Use Cases são classes com método `execute()`.
+- Testes obrigatórios para domínio e casos de uso.
+- Configuração sensível fora do código (env, secrets).
+- ADRs para decisões arquiteturais relevantes.
+
+## Próximos Passos
+- Migrar/mover arquivos para as novas camadas.
+- Implementar testes automatizados.
+- Documentar ADRs e decisões técnicas.
+
+---
+
+> "A escola que adota o Elos não está comprando um software. Está adotando uma filosofia: tecnologia para aproximar, ensinar e proteger."
+
+---
+
 # elos — Aplicação Web Completa
 
 Plataforma de comunicação escolar construída com Next.js 14, Supabase e Stripe.
