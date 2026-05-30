@@ -1,0 +1,9 @@
+{
+  "name": "elos",
+  "short_name": "elos",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#0F6E56",
+  "background_color": "#F5F9F7",
+  "icons": []
+}
