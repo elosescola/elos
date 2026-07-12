@@ -1,43 +1,24 @@
 'use client'
 
-import { useState } from 'react'
-import { createClient } from '@supabase/supabase-js'
+import { useFormState, useFormStatus } from 'react-dom'
+import { login } from '@/modules/auth/actions'
 import Link from 'next/link'
 
+function BotaoEntrar() {
+  const { pending } = useFormStatus()
+  return (
+    <button
+      type="submit"
+      disabled={pending}
+      className="btn-primary btn-lg w-full mt-2"
+    >
+      {pending ? 'Entrando...' : 'Entrar'}
+    </button>
+  )
+}
+
 export default function LoginPage() {
-  const [loading, setLoading] = useState(false)
-  const [erro, setErro] = useState('')
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setLoading(true)
-    setErro('')
-
-    const form = e.currentTarget
-    const email = (form.elements.namedItem('email') as HTMLInputElement).value
-    const password = (form.elements.namedItem('password') as HTMLInputElement).value
-
-    try {
-      const supabase = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-      )
-
-      const { error } = await supabase.auth.signInWithPassword({ email, password })
-
-      if (error) {
-        setErro('E-mail ou senha incorretos.')
-        setLoading(false)
-        return
-      }
-
-      window.location.href = '/dashboard'
-
-    } catch (err: any) {
-      setErro('Erro inesperado. Tente novamente.')
-      setLoading(false)
-    }
-  }
+  const [state, action] = useFormState(login, null)
 
   return (
     <div className="min-h-screen bg-gray-50 flex items-center justify-center p-4">
@@ -50,7 +31,7 @@ export default function LoginPage() {
               <circle cx="26" cy="26" r="9" stroke="#1D9E75" strokeWidth="3.5" fill="none"/>
               <circle cx="36" cy="26" r="9" stroke="#5DCAA5" strokeWidth="3.5" fill="none"/>
             </svg>
-            <span className="text-4xl font-medium text-green-700 tracking-tight">elos</span>
+            <span className="text-4xl font-medium text-elos-600 tracking-tight">elos</span>
           </div>
           <p className="text-sm text-gray-400">A escola toda conectada</p>
         </div>
@@ -61,18 +42,19 @@ export default function LoginPage() {
             Use o e-mail e senha cadastrados pela escola
           </p>
 
-          {erro && (
+          {state?.error && (
             <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-4 text-sm text-red-600">
-              {erro}
+              {state.error}
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
+          <form action={action} className="space-y-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="email" className="label">
                 E-mail
               </label>
               <input
+                id="email"
                 name="email"
                 type="email"
                 className="input"
@@ -82,10 +64,11 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1.5">
+              <label htmlFor="password" className="label">
                 Senha
               </label>
               <input
+                id="password"
                 name="password"
                 type="password"
                 className="input"
@@ -94,17 +77,11 @@ export default function LoginPage() {
                 autoComplete="current-password"
               />
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary btn-lg w-full mt-2"
-            >
-              {loading ? 'Entrando...' : 'Entrar'}
-            </button>
+            <BotaoEntrar />
           </form>
 
           <div className="mt-4 text-center">
-            <Link href="/auth/esqueci-senha" className="text-sm text-green-600 hover:underline">
+            <Link href="/auth/esqueci-senha" className="text-sm text-elos-400 hover:underline">
               Esqueci minha senha
             </Link>
           </div>
@@ -112,7 +89,7 @@ export default function LoginPage() {
 
         <p className="text-center text-xs text-gray-400 mt-6">
           Não tem conta?{' '}
-          <Link href="/onboarding" className="text-green-600 font-medium hover:underline">
+          <Link href="/onboarding" className="text-elos-400 font-medium hover:underline">
             Cadastre sua escola
           </Link>
         </p>

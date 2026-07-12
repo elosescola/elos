@@ -9,13 +9,13 @@
 
 @layer components {
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 bg-green-600 text-white font-medium rounded-xl px-4 py-2.5 text-sm transition-all hover:bg-green-700 active:scale-95 disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 bg-elos-400 text-white font-medium rounded-xl px-4 py-2.5 text-sm transition-all hover:bg-elos-600 active:scale-95 disabled:opacity-50;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 bg-green-50 text-green-700 font-medium rounded-xl px-4 py-2.5 text-sm transition-all hover:bg-green-100 active:scale-95;
+    @apply inline-flex items-center justify-center gap-2 bg-elos-50 text-elos-600 font-medium rounded-xl px-4 py-2.5 text-sm transition-all hover:bg-elos-100 active:scale-95;
   }
   .btn-ghost {
-    @apply inline-flex items-center justify-center gap-2 text-green-700 font-medium px-3 py-2 text-sm rounded-lg hover:bg-green-50 active:scale-95;
+    @apply inline-flex items-center justify-center gap-2 text-elos-600 font-medium px-3 py-2 text-sm rounded-lg hover:bg-elos-50 active:scale-95;
   }
   .btn-danger {
     @apply inline-flex items-center justify-center gap-2 bg-red-50 text-red-600 font-medium rounded-xl px-4 py-2.5 text-sm hover:bg-red-100 active:scale-95;
@@ -24,15 +24,15 @@
   .btn-sm { @apply px-3 py-1.5 text-xs rounded-lg; }
 
   .input {
-    @apply w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent placeholder-gray-400 transition-all;
+    @apply w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-elos-400 focus:border-transparent placeholder-gray-400 transition-all;
   }
   .label { @apply block text-sm font-medium text-gray-700 mb-1.5; }
 
   .card { @apply bg-white rounded-2xl border border-gray-100 overflow-hidden; }
-  .card-hover { @apply bg-white rounded-2xl border border-gray-100 overflow-hidden hover:border-green-200 hover:shadow-sm transition-all cursor-pointer; }
+  .card-hover { @apply bg-white rounded-2xl border border-gray-100 overflow-hidden hover:border-elos-100 hover:shadow-sm transition-all cursor-pointer; }
 
   .badge { @apply inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full; }
-  .badge-green  { @apply bg-green-50 text-green-700; }
+  .badge-green  { @apply bg-elos-50 text-elos-600; }
   .badge-coral  { @apply bg-red-50 text-red-600; }
   .badge-amber  { @apply bg-amber-50 text-amber-700; }
   .badge-blue   { @apply bg-blue-50 text-blue-600; }
@@ -43,4 +43,10 @@
   .main-content { @apply ml-64 min-h-screen; }
   .page-header { @apply bg-white border-b border-gray-100 px-6 py-4 flex items-center justify-between; }
   .page-body { @apply p-6; }
+}
+
+/* Impressão (ex.: contrato de matrícula): esconde a navegação do app */
+@media print {
+  .sidebar { display: none !important; }
+  .main-content { margin-left: 0 !important; }
 }

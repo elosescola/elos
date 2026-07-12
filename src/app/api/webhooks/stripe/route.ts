@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { processarWebhookStripe } from '@/lib/actions/stripe'
+import { processarWebhookStripe } from '@/modules/stripe/actions'
 
 export async function POST(request: NextRequest) {
   const body = await request.text()

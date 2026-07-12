@@ -118,6 +118,82 @@ npm run dev
 
 Acesse: `http://localhost:3000`
 
+## Testes
+
+O projeto tem dois conjuntos de testes. **Ambos devem ser executados e passar antes de qualquer merge.**
+
+### Testes unitários (Vitest)
+
+Testam funções puras isoladas — sem Next.js, sem Supabase, sem rede.
+
+```bash
+npm test            # roda uma vez
+npm run test:watch  # modo watch durante desenvolvimento
+```
+
+Ficam em `tests/unit/`. Convenção: um arquivo por módulo, espelhando `src/`.
+
+| Arquivo | O que testa |
+|---------|-------------|
+| `tests/unit/lib/utils.test.ts` | `gerarSlugEscola`, `conviteEstaValido`, `iniciaisNome` |
+| `tests/unit/modules/alunos/utils.test.ts` | `statusApp` (badge de status do aluno) |
+| `tests/unit/modules/chat/utils.test.ts` | utilitários do módulo de chat |
+
+### Testes E2E (Playwright)
+
+Rodam contra o servidor real em `localhost:3000`. Playwright sobe o servidor automaticamente via `webServer` no `playwright.config.ts`.
+
+```bash
+npm run test:e2e         # headless (CI)
+npm run test:e2e:ui      # interface visual do Playwright
+npm run test:e2e:install # primeira vez: baixa o Chromium
+```
+
+#### Testes que rodam sem credenciais
+
+Todos os testes de redirecionamento (sem auth → `/auth/login`) e 404 (ID/token inválido) rodam sempre.
+
+#### Testes que exigem conta real
+
+Testes que verificam o conteúdo das telas autenticadas exigem variáveis de ambiente:
+
+```bash
+TEST_USER_EMAIL=seu@email.com
+TEST_USER_PASSWORD=suasenha
+```
+
+Quando essas variáveis estão ausentes, os testes de conteúdo pulam automaticamente (`test.skip`) — sem falhar o CI.
+
+#### Cobertura por tela
+
+| Tela | Spec |
+|------|------|
+| `/auth/login` | `tests/e2e/auth/login.spec.ts` |
+| `/onboarding` | `tests/e2e/onboarding/onboarding.spec.ts` |
+| `/dashboard` | `tests/e2e/dashboard/dashboard.spec.ts` |
+| `/dashboard/usuarios` | `tests/e2e/usuarios/usuarios.spec.ts` |
+| `/dashboard/setores` | `tests/e2e/setores/setores.spec.ts` |
+| `/dashboard/turmas` | `tests/e2e/turmas/turmas.spec.ts` |
+| `/dashboard/turmas/[id]` | `tests/e2e/turmas/turma-detalhe.spec.ts` |
+| `/dashboard/professores` | `tests/e2e/professores/professores.spec.ts` |
+| `/dashboard/disciplinas` | `tests/e2e/disciplinas/disciplinas.spec.ts` |
+| `/dashboard/escola` | `tests/e2e/escola/escola.spec.ts` |
+| `/dashboard/alunos` e `/alunos/novo` | `tests/e2e/alunos/alunos.spec.ts` |
+| `/dashboard/alunos/[id]` | `tests/e2e/alunos/aluno-detalhe.spec.ts` |
+| `/dashboard/chat` | `tests/e2e/chat/chat.spec.ts` |
+| `/dashboard/assinatura` | `tests/e2e/assinatura/assinatura.spec.ts` |
+| `/convite/[token]` | `tests/e2e/convite/convite.spec.ts` |
+
+### Regra: sempre executar antes de encerrar
+
+Ao implementar qualquer funcionalidade ou teste novo, execute os dois conjuntos e confirme que não há falhas:
+
+```bash
+npm test && npm run test:e2e
+```
+
+---
+
 ## Fluxo de onboarding
 
 1. **Escola** acessa `/onboarding` → cria conta de diretor
@@ -168,12 +244,6 @@ supabase/
 # Deploy automático a cada push em main
 ```
 
-## Próximos módulos a implementar
+## Roadmap
 
-- [ ] Módulo de chat completo com Supabase Realtime
-- [ ] Chamada digital com notificação automática
-- [ ] QR code de saída (geração e validação)
-- [ ] Radar de atenção com cruzamento de dados
-- [ ] Módulo de cantina e biblioteca
-- [ ] IA assistente por contato (RAG + Anthropic)
-- [ ] App PWA (mobile)
+O status de cada módulo (pronto, pendente do MVP, Release 1.0 e futuro) está mapeado em [ROADMAP.md](./ROADMAP.md).

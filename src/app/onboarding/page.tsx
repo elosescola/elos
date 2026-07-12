@@ -1,6 +1,8 @@
 'use client'
 
 import { useState } from 'react'
+import { criarEscola } from '@/modules/auth/actions'
+import { maskTelefone, maskCnpj } from '@/lib/masks'
 
 export default function OnboardingPage() {
   const [loading, setLoading] = useState(false)
@@ -8,48 +10,15 @@ export default function OnboardingPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    e.stopPropagation()
     setLoading(true)
     setErro('')
 
-    const form = e.currentTarget
-    const nomeDiretor = (form.elements.namedItem('nome_diretor') as HTMLInputElement).value
-    const emailDiretor = (form.elements.namedItem('email_diretor') as HTMLInputElement).value
-    const senha = (form.elements.namedItem('senha') as HTMLInputElement).value
-    const nome = (form.elements.namedItem('nome') as HTMLInputElement).value
-    const email = (form.elements.namedItem('email') as HTMLInputElement).value
-    const telefone = (form.elements.namedItem('telefone') as HTMLInputElement).value
-    const cnpj = (form.elements.namedItem('cnpj') as HTMLInputElement).value
-
-    try {
-      const res = await fetch('/api/onboarding', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nomeDiretor, emailDiretor, senha, nome, email, telefone, cnpj }),
-      })
-
-      const json = await res.json()
-
-      if (json.error) {
-        setErro(json.error)
-        setLoading(false)
-        return
-      }
-
-      // Login no browser
-      const { createClient } = await import('@supabase/supabase-js')
-      const supabase = createClient(
-        process.env.NEXT_PUBLIC_SUPABASE_URL!,
-        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-      )
-
-      await supabase.auth.signInWithPassword({ email: emailDiretor, password: senha })
-      window.location.href = '/dashboard'
-
-    } catch (err: any) {
-      setErro('Erro inesperado: ' + err.message)
+    const result = await criarEscola(new FormData(e.currentTarget))
+    if (result?.error) {
+      setErro(result.error)
       setLoading(false)
     }
+    // Sucesso: criarEscola() faz redirect('/dashboard') no servidor
   }
 
   return (
@@ -63,7 +32,7 @@ export default function OnboardingPage() {
               <circle cx="26" cy="26" r="9" stroke="#1D9E75" strokeWidth="3.5" fill="none"/>
               <circle cx="36" cy="26" r="9" stroke="#5DCAA5" strokeWidth="3.5" fill="none"/>
             </svg>
-            <span className="text-4xl font-medium text-green-700 tracking-tight">elos</span>
+            <span className="text-4xl font-medium text-elos-600 tracking-tight">elos</span>
           </div>
           <p className="text-sm text-gray-400">A escola toda conectada</p>
         </div>
@@ -83,16 +52,16 @@ export default function OnboardingPage() {
               <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-3">Seus dados</p>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Nome completo *</label>
-                  <input name="nome_diretor" type="text" className="input" placeholder="Seu nome" required />
+                  <label htmlFor="nome_diretor" className="block text-sm font-medium text-gray-700 mb-1.5">Nome completo *</label>
+                  <input id="nome_diretor" name="nome_diretor" type="text" className="input" placeholder="Seu nome" required />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">E-mail *</label>
-                  <input name="email_diretor" type="email" className="input" placeholder="seu@email.com" required />
+                  <label htmlFor="email_diretor" className="block text-sm font-medium text-gray-700 mb-1.5">E-mail *</label>
+                  <input id="email_diretor" name="email_diretor" type="email" className="input" placeholder="seu@email.com" required />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Senha *</label>
-                  <input name="senha" type="password" className="input" placeholder="Mínimo 8 caracteres" minLength={8} required />
+                  <label htmlFor="senha" className="block text-sm font-medium text-gray-700 mb-1.5">Senha *</label>
+                  <input id="senha" name="senha" type="password" className="input" placeholder="Mínimo 8 caracteres" minLength={8} required />
                 </div>
               </div>
             </div>
@@ -101,21 +70,27 @@ export default function OnboardingPage() {
               <p className="text-xs font-medium text-gray-400 uppercase tracking-wide mb-3">Dados da escola</p>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">Nome da escola *</label>
-                  <input name="nome" type="text" className="input" placeholder="Colégio São Lucas" required />
+                  <label htmlFor="nome_escola" className="block text-sm font-medium text-gray-700 mb-1.5">Nome da escola *</label>
+                  <input id="nome_escola" name="nome" type="text" className="input" placeholder="Colégio São Lucas" required />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1.5">E-mail institucional *</label>
-                  <input name="email" type="email" className="input" placeholder="contato@escola.com.br" required />
+                  <label htmlFor="email_escola" className="block text-sm font-medium text-gray-700 mb-1.5">E-mail institucional *</label>
+                  <input id="email_escola" name="email" type="email" className="input" placeholder="contato@escola.com.br" required />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">Telefone</label>
-                    <input name="telefone" type="tel" className="input" placeholder="(11) 3333-4444" />
+                    <input
+                      name="telefone" type="tel" className="input" placeholder="(11) 3333-4444"
+                      onChange={e => { e.target.value = maskTelefone(e.target.value) }}
+                    />
                   </div>
                   <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1.5">CNPJ</label>
-                    <input name="cnpj" type="text" className="input" placeholder="00.000.000/0001-00" />
+                    <input
+                      name="cnpj" type="text" className="input" placeholder="00.000.000/0001-00"
+                      onChange={e => { e.target.value = maskCnpj(e.target.value) }}
+                    />
                   </div>
                 </div>
               </div>
@@ -126,15 +101,15 @@ export default function OnboardingPage() {
             </button>
           </form>
 
-          <div className="mt-4 flex items-start gap-2 bg-green-50 rounded-xl p-3">
-            <span className="text-green-600">🔒</span>
-            <p className="text-xs text-green-700">Seus dados são protegidos pela LGPD. Não compartilhamos com terceiros.</p>
+          <div className="mt-4 flex items-start gap-2 bg-elos-50 rounded-xl p-3">
+            <span className="text-elos-600">🔒</span>
+            <p className="text-xs text-elos-600">Seus dados são protegidos pela LGPD. Não compartilhamos com terceiros.</p>
           </div>
         </div>
 
         <p className="text-center text-xs text-gray-400 mt-4">
           Já tem conta?{' '}
-          <a href="/auth/login" className="text-green-600 font-medium hover:underline">Entrar</a>
+          <a href="/auth/login" className="text-elos-400 font-medium hover:underline">Entrar</a>
         </p>
       </div>
     </div>

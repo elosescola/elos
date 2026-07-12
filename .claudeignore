@@ -1,0 +1,37 @@
+# Dependências e Builds do Next.js
+node_modules/
+.next/
+out/
+.linst/
+
+# Arquivos internos do Claude (Evita loops e leitura de histórico local)
+.claude/
+
+# Pastas de testes completas (Páginas 1 e 3 do seu README)
+tests/
+test-results/
+playwright-report/
+.playwright/
+
+# Pastas auxiliares de infraestrutura local (Página 1 do seu README)
+config/
+scripts/
+
+# Arquivos de configuração de compilação
+tsconfig.tsbuildinfo
+
+# Arquivos de trava de pacotes (Arquivos com milhares de linhas redundantes)
+package-lock.json
+yarn.lock
+pnpm-lock.yaml
+
+# Variáveis de ambiente e credenciais (Segurança e Economia)
+.env
+.env.local
+.env.production
+.env.development
+.env.example
+.env.local.example
+
+# Imagens, mídias e assets públicos estáticos (Página 1 do seu README)
+public/

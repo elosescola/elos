@@ -16,6 +16,7 @@ module.exports = {
           600: '#0F6E56',
           800: '#085041',
           900: '#1A2E28',
+          fundo: '#F5F9F7',
         },
       },
       fontFamily: {

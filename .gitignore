@@ -20,3 +20,9 @@ logs
 
 # Build
 out/
+*.tsbuildinfo
+
+# Testes
+test-results/
+playwright-report/
+tests/.auth/

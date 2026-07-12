@@ -1,5 +1,5 @@
-import { buscarConvitePorToken } from '@/lib/actions/convites'
-import { finalizarCadastro } from '@/lib/actions/auth'
+import { buscarConvitePorToken } from '@/modules/convites/actions'
+import { finalizarCadastro } from '@/modules/auth/actions'
 import { notFound } from 'next/navigation'
 
 const LABEL_PERFIL: Record<string, string> = {
@@ -16,8 +16,10 @@ const LABEL_PERFIL: Record<string, string> = {
 
 export default async function ConvitePage({
   params,
+  searchParams,
 }: {
   params: { token: string }
+  searchParams: { erro?: string }
 }) {
   const convite = await buscarConvitePorToken(params.token)
 
@@ -74,6 +76,12 @@ export default async function ConvitePage({
             Crie sua senha para acessar o elos
           </p>
 
+          {searchParams.erro && (
+            <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-4 text-sm text-red-600">
+              {decodeURIComponent(searchParams.erro)}
+            </div>
+          )}
+
           <form action={finalizarCadastro} className="space-y-4">
             <input type="hidden" name="token" value={params.token} />
 
@@ -105,7 +113,29 @@ export default async function ConvitePage({
                 name="telefone"
                 type="tel"
                 className="input"
+                defaultValue={(convite as any).telefone || ''}
                 placeholder="(11) 99999-9999"
+              />
+            </div>
+
+            <div>
+              <label className="label">CPF (opcional)</label>
+              <input
+                name="cpf"
+                type="text"
+                className="input"
+                defaultValue={(convite as any).cpf || ''}
+                placeholder="000.000.000-00"
+              />
+            </div>
+
+            <div>
+              <label className="label">Data de nascimento (opcional)</label>
+              <input
+                name="data_nascimento"
+                type="date"
+                className="input"
+                defaultValue={(convite as any).data_nascimento || ''}
               />
             </div>
 

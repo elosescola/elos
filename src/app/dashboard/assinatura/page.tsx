@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { criarCheckout, criarPortalFaturamento } from '@/lib/actions/stripe'
+import { criarCheckout, criarPortalFaturamento } from '@/modules/stripe/actions'
 
 export default async function AssinaturaPage({
   searchParams,
@@ -67,7 +67,7 @@ export default async function AssinaturaPage({
               </p>
             </div>
             {temAssinatura && (
-              <form action={criarPortalFaturamento}>
+              <form action={criarPortalFaturamento as any}>
                 <button type="submit" className="btn-secondary">
                   <i className="ti ti-settings" aria-hidden="true" />
                   Gerenciar cobrança
@@ -104,7 +104,7 @@ export default async function AssinaturaPage({
                     </li>
                   ))}
                 </ul>
-                <form action={criarCheckout.bind(null, 'base')}>
+                <form action={criarCheckout.bind(null, 'base') as any}>
                   <button type="submit" className="btn-secondary w-full">
                     Assinar plano Base
                   </button>
@@ -138,7 +138,7 @@ export default async function AssinaturaPage({
                     </li>
                   ))}
                 </ul>
-                <form action={criarCheckout.bind(null, 'pro')}>
+                <form action={criarCheckout.bind(null, 'pro') as any}>
                   <button type="submit" className="btn-primary w-full">
                     Assinar plano Pro
                   </button>

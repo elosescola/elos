@@ -1,34 +1,126 @@
-import { createClient } from '@/lib/supabase/server'
+import Link from 'next/link'
+import { createClient, createAdminClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
-import { criarConvite, cancelarConvite, reenviarConvite } from '@/lib/actions/convites'
-import type { PerfilUsuario } from '@/types'
+import { listarSetores } from '@/modules/setores/actions'
+import { listarProfessores } from '@/modules/professores/actions'
+import { reenviarConvite } from '@/modules/convites/actions'
+import { statusApp } from '@/modules/alunos/utils'
+import { STATUS_REGISTRO_MAP, SITUACAO_MAP, PERFIL_LABEL } from '@/lib/constants'
+import { iniciaisNome } from '@/lib/utils'
+import {
+  convidarMembroSetor, desativarMembroSetor, ativarMembroSetor,
+  convidarProfessor, desativarProfessor, ativarProfessor,
+  convidarAlunoForm, convidarResponsavelForm,
+} from './actions'
 
-const LABEL_PERFIL: Record<PerfilUsuario, string> = {
-  diretor: 'Diretor(a)',
-  coordenador: 'Coordenador(a)',
-  professor: 'Professor(a)',
-  secretaria: 'Secretaria',
-  biblioteca: 'Biblioteca',
-  cantina: 'Cantina',
-  porteiro: 'Porteiro(a)',
-  aluno: 'Aluno(a)',
-  responsavel: 'Responsável',
+// ── Badges ────────────────────────────────────────────────────────────────────
+
+function EtiquetaBadge({ label }: { label: string }) {
+  return <span className="badge badge-gray">{label}</span>
 }
 
-const COR_PERFIL: Record<string, string> = {
-  diretor: 'badge-green',
-  coordenador: 'badge-amber',
-  professor: 'badge-purple',
-  secretaria: 'badge-blue',
-  biblioteca: 'badge-coral',
-  cantina: 'badge-green',
-  porteiro: 'badge-gray',
-  aluno: 'badge-green',
-  responsavel: 'badge-amber',
+function RegistroBadge({ status }: { status: string }) {
+  const s = STATUS_REGISTRO_MAP[status] ?? { label: status, cls: 'badge badge-gray' }
+  return <span className={s.cls}>{s.label}</span>
 }
+
+function SituacaoBadge({ ativo }: { ativo: boolean }) {
+  const s = SITUACAO_MAP[ativo ? 'ativo' : 'inativo']
+  return <span className={s.cls}>{s.label}</span>
+}
+
+function Avatar({ nome, url }: { nome: string; url?: string | null }) {
+  if (url) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={url} alt="" className="w-9 h-9 rounded-full object-cover flex-shrink-0" />
+  }
+  return (
+    <div className="w-9 h-9 rounded-full bg-elos-50 flex items-center justify-center text-xs font-medium text-elos-600 flex-shrink-0">
+      {iniciaisNome(nome)}
+    </div>
+  )
+}
+
+// ── Linha padrão de pessoa ────────────────────────────────────────────────────
+
+function PessoaRow({ nome, email, detalhe, etiqueta, registro, ativo, fotoUrl, children }: {
+  nome: string
+  email?: string | null
+  detalhe?: string | null
+  etiqueta: string
+  registro?: string
+  ativo?: boolean | null   // null = grupo sem conceito de situação
+  fotoUrl?: string | null
+  children?: React.ReactNode
+}) {
+  return (
+    <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-50 last:border-0">
+      <Avatar nome={nome} url={fotoUrl} />
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="text-sm font-medium text-gray-900">{nome}</p>
+          <EtiquetaBadge label={etiqueta} />
+          {registro && <RegistroBadge status={registro} />}
+          {ativo !== null && ativo !== undefined && <SituacaoBadge ativo={ativo} />}
+        </div>
+        <p className="text-xs text-gray-400 truncate mt-0.5">
+          {email || 'sem e-mail'}
+          {detalhe && <> · {detalhe}</>}
+        </p>
+      </div>
+      <div className="flex items-center gap-1 flex-shrink-0">
+        {children}
+      </div>
+    </div>
+  )
+}
+
+// Linha de convite pendente sem perfil (e-mail já usado em outra escola etc.)
+function ConviteRow({ nome, email, enviado, conviteId }: {
+  nome: string | null; email: string; enviado: boolean; conviteId: string
+}) {
+  return (
+    <div className="flex items-center gap-3 px-5 py-3 border-b border-gray-50 last:border-0">
+      <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
+        <i className="ti ti-mail text-gray-400 text-base" aria-hidden="true" />
+      </div>
+      <div className="flex-1 min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="text-sm font-medium text-gray-900">{nome || email}</p>
+          <RegistroBadge status={enviado ? 'convidado' : 'registrado'} />
+        </div>
+        <p className="text-xs text-gray-400 truncate mt-0.5">{email}</p>
+      </div>
+      <form action={reenviarConvite.bind(null, conviteId) as any}>
+        <button type="submit" className="btn-ghost btn-sm" title={enviado ? 'Reenviar convite' : 'Enviar convite'}>
+          <i className="ti ti-send" aria-hidden="true" />
+          {enviado ? 'Reenviar' : 'Convidar'}
+        </button>
+      </form>
+    </div>
+  )
+}
+
+function SectionHeader({ titulo, contagem, href }: { titulo: string; contagem: string; href: string }) {
+  return (
+    <div className="flex items-center justify-between mb-3">
+      <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide">
+        {titulo} <span className="normal-case text-gray-400 font-normal">· {contagem}</span>
+      </h2>
+      <Link href={href} className="text-xs text-elos-600 hover:text-elos-400">
+        Gerenciar cadastros
+        <i className="ti ti-chevron-right text-xs ml-0.5" aria-hidden="true" />
+      </Link>
+    </div>
+  )
+}
+
+// ── Página ────────────────────────────────────────────────────────────────────
 
 export default async function UsuariosPage() {
   const supabase = createClient()
+  const admin = createAdminClient()
+
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/auth/login')
 
@@ -41,29 +133,51 @@ export default async function UsuariosPage() {
 
   const escolaId = meuPerfil.escola_id
 
-  // Buscar usuários ativos
-  const { data: usuarios } = await supabase
-    .from('perfis')
-    .select('*')
-    .eq('escola_id', escolaId)
-    .eq('ativo', true)
-    .order('nome')
+  const [setores, { professores, convitesSemPerfil }, { data: alunos }, { data: responsaveis }] =
+    await Promise.all([
+      listarSetores(),
+      listarProfessores(),
+      supabase
+        .from('alunos')
+        .select('id, matricula, nome, email, perfil_id, foto_url, ativo')
+        .eq('escola_id', escolaId)
+        .order('nome'),
+      admin
+        .from('aluno_responsaveis')
+        .select('id, aluno_id, nome, email, grau_parentesco, perfil_id, aluno:alunos(nome)')
+        .eq('escola_id', escolaId)
+        .order('nome'),
+    ])
 
-  // Buscar convites pendentes
-  const { data: convites } = await supabase
-    .from('convites')
-    .select('*, turma:turmas(nome)')
-    .eq('escola_id', escolaId)
-    .eq('status', 'pendente')
-    .order('criado_em', { ascending: false })
+  // Último convite de cada aluno e responsável (mesma derivação das telas de cadastro)
+  const [{ data: convitesAlunos }, { data: convitesResponsaveis }] = await Promise.all([
+    admin
+      .from('convites')
+      .select('aluno_cadastro_id, status, expira_em, criado_em')
+      .eq('escola_id', escolaId)
+      .not('aluno_cadastro_id', 'is', null)
+      .order('criado_em', { ascending: false }),
+    admin
+      .from('convites')
+      .select('responsavel_cadastro_id, status, expira_em, criado_em')
+      .eq('escola_id', escolaId)
+      .not('responsavel_cadastro_id', 'is', null)
+      .order('criado_em', { ascending: false }),
+  ])
 
-  // Buscar turmas para o formulário
-  const { data: turmas } = await supabase
-    .from('turmas')
-    .select('id, nome, serie')
-    .eq('escola_id', escolaId)
-    .eq('ativo', true)
-    .order('serie')
+  const conviteAluno = (convitesAlunos ?? []).reduce<Record<string, any>>((acc, c: any) => {
+    if (c.aluno_cadastro_id && !acc[c.aluno_cadastro_id]) acc[c.aluno_cadastro_id] = c
+    return acc
+  }, {})
+  const conviteResp = (convitesResponsaveis ?? []).reduce<Record<string, any>>((acc, c: any) => {
+    if (c.responsavel_cadastro_id && !acc[c.responsavel_cadastro_id]) acc[c.responsavel_cadastro_id] = c
+    return acc
+  }, {})
+
+  const setoresComGente = (setores as any[]).filter(s => s.membros.length > 0 || s.convites.length > 0)
+  const nColaboradores = new Set(
+    (setores as any[]).flatMap(s => s.membros.map((m: any) => m.usuario_id))
+  ).size
 
   return (
     <div>
@@ -71,142 +185,237 @@ export default async function UsuariosPage() {
         <div>
           <h1 className="text-xl font-medium text-gray-900">Usuários</h1>
           <p className="text-sm text-gray-400 mt-0.5">
-            {usuarios?.length || 0} ativos · {convites?.length || 0} convites pendentes
+            {nColaboradores} colaborador{nColaboradores !== 1 ? 'es' : ''} ·{' '}
+            {professores.length} professor{professores.length !== 1 ? 'es' : ''} ·{' '}
+            {alunos?.length || 0} aluno{alunos?.length !== 1 ? 's' : ''} ·{' '}
+            {responsaveis?.length || 0} responsáve{responsaveis?.length !== 1 ? 'is' : 'l'}
           </p>
         </div>
-        {/* Modal de convite via dialog */}
-        <button
-          id="btn-novo-convite"
-          className="btn-primary"
-          onClick={undefined}
-          data-dialog="convite"
-        >
-          <i className="ti ti-user-plus" aria-hidden="true" />
-          Convidar pessoa
-        </button>
       </div>
 
-      <div className="page-body space-y-6">
+      <div className="page-body space-y-8">
 
-        {/* Convites pendentes */}
-        {convites && convites.length > 0 && (
-          <section>
-            <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
-              Convites pendentes
-            </h2>
-            <div className="card divide-y divide-gray-50">
-              {convites.map(c => (
-                <div key={c.id} className="flex items-center gap-4 px-5 py-3">
-                  <div className="w-9 h-9 rounded-full bg-gray-100 flex items-center justify-center flex-shrink-0">
-                    <i className="ti ti-mail text-gray-400 text-base" aria-hidden="true" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-gray-900 truncate">
-                      {c.nome || c.email}
-                    </p>
-                    <div className="flex items-center gap-2 mt-0.5">
-                      <p className="text-xs text-gray-400">{c.email}</p>
-                      {(c as any).turma && (
-                        <span className="text-xs text-gray-300">· {(c as any).turma.nome}</span>
-                      )}
-                    </div>
-                  </div>
-                  <span className={`badge ${COR_PERFIL[c.perfil] || 'badge-gray'}`}>
-                    {LABEL_PERFIL[c.perfil]}
-                  </span>
-                  <div className="flex items-center gap-1">
-                    <form action={reenviarConvite.bind(null, c.id)}>
-                      <button type="submit" className="btn-ghost btn-sm" title="Reenviar">
-                        <i className="ti ti-send" aria-hidden="true" />
-                      </button>
-                    </form>
-                    <form action={cancelarConvite.bind(null, c.id)}>
-                      <button type="submit" className="btn-danger btn-sm" title="Cancelar">
-                        <i className="ti ti-x" aria-hidden="true" />
-                      </button>
-                    </form>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Formulário de convite inline */}
+        {/* ── Setores ─────────────────────────────────────────────────── */}
         <section>
-          <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
-            Novo convite
-          </h2>
-          <div className="card p-5">
-            <form action={async (fd) => {
-              'use server'
-              await criarConvite({
-                email: fd.get('email') as string,
-                perfil: fd.get('perfil') as PerfilUsuario,
-                nome: fd.get('nome') as string,
-                turma_id: fd.get('turma_id') as string || undefined,
-              })
-            }} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="label">Nome (opcional)</label>
-                <input name="nome" type="text" className="input" placeholder="Nome da pessoa" />
+          <SectionHeader
+            titulo="Setores"
+            contagem={`${nColaboradores} pessoa${nColaboradores !== 1 ? 's' : ''}`}
+            href="/dashboard/setores"
+          />
+          <div className="space-y-4">
+            {setoresComGente.map(setor => (
+              <div key={setor.id} className="card">
+                <div className="flex items-center gap-2 px-5 py-3 border-b border-gray-100">
+                  <i className={`ti ${setor.icone} text-elos-400`} aria-hidden="true" />
+                  <h3 className="text-sm font-medium text-gray-700">{setor.nome}</h3>
+                  <span className="text-xs text-gray-400">
+                    {setor.membros.length + setor.convites.length} membro{setor.membros.length + setor.convites.length !== 1 ? 's' : ''}
+                  </span>
+                </div>
+
+                {setor.membros.map((m: any) => {
+                  const registro = m.usuario?.status_registro ?? 'registrado'
+                  const podeConvidar = registro === 'registrado' || registro === 'convidado'
+                  const funcao = setor.funcoes.find((f: any) => f.id === m.funcao_id)
+                  return (
+                    <PessoaRow
+                      key={m.id}
+                      nome={m.usuario?.nome || '(sem nome)'}
+                      email={m.usuario?.email}
+                      detalhe={m.papel === 'responsavel' ? 'responsável pelo setor' : null}
+                      etiqueta={funcao?.nome || PERFIL_LABEL[m.usuario?.perfil ?? ''] || m.usuario?.perfil || ''}
+                      registro={registro}
+                      ativo={m.ativo}
+                      fotoUrl={m.usuario?.avatar_url}
+                    >
+                      {podeConvidar && (
+                        <form action={convidarMembroSetor}>
+                          <input type="hidden" name="setor_id" value={setor.id} />
+                          <input type="hidden" name="usuario_id" value={m.usuario_id} />
+                          <button type="submit" className="btn-ghost btn-sm" title={registro === 'registrado' ? 'Enviar convite' : 'Reenviar convite'}>
+                            <i className="ti ti-send" aria-hidden="true" />
+                            {registro === 'registrado' ? 'Convidar' : 'Reenviar'}
+                          </button>
+                        </form>
+                      )}
+                      {m.ativo ? (
+                        <form action={desativarMembroSetor}>
+                          <input type="hidden" name="setor_id" value={setor.id} />
+                          <input type="hidden" name="usuario_id" value={m.usuario_id} />
+                          <button type="submit" className="btn-ghost btn-sm" title="Desativar">
+                            <i className="ti ti-circle-off" aria-hidden="true" />
+                          </button>
+                        </form>
+                      ) : (
+                        <form action={ativarMembroSetor}>
+                          <input type="hidden" name="setor_id" value={setor.id} />
+                          <input type="hidden" name="usuario_id" value={m.usuario_id} />
+                          <button type="submit" className="btn-ghost btn-sm" title="Reativar">
+                            <i className="ti ti-circle-check" aria-hidden="true" />
+                          </button>
+                        </form>
+                      )}
+                    </PessoaRow>
+                  )
+                })}
+
+                {setor.convites.map((c: any) => (
+                  <ConviteRow key={c.id} nome={c.nome} email={c.email} enviado={c.enviado} conviteId={c.id} />
+                ))}
               </div>
-              <div>
-                <label className="label">E-mail *</label>
-                <input name="email" type="email" className="input" placeholder="email@exemplo.com" required />
+            ))}
+            {setoresComGente.length === 0 && (
+              <div className="card px-5 py-8 text-center text-sm text-gray-400">
+                Nenhum colaborador cadastrado nos setores.
               </div>
-              <div>
-                <label className="label">Papel *</label>
-                <select name="perfil" className="input" required>
-                  <option value="">Selecione...</option>
-                  {Object.entries(LABEL_PERFIL).map(([v, l]) => (
-                    <option key={v} value={v}>{l}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="label">Turma (alunos)</label>
-                <select name="turma_id" className="input">
-                  <option value="">Nenhuma</option>
-                  {turmas?.map(t => (
-                    <option key={t.id} value={t.id}>{t.serie} — {t.nome}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="sm:col-span-2 flex justify-end">
-                <button type="submit" className="btn-primary">
-                  <i className="ti ti-send" aria-hidden="true" />
-                  Enviar convite
-                </button>
-              </div>
-            </form>
+            )}
           </div>
         </section>
 
-        {/* Lista de usuários */}
+        {/* ── Professores ─────────────────────────────────────────────── */}
         <section>
-          <h2 className="text-sm font-medium text-gray-500 uppercase tracking-wide mb-3">
-            Usuários ativos
-          </h2>
-          <div className="card divide-y divide-gray-50">
-            {usuarios?.map(u => (
-              <div key={u.id} className="flex items-center gap-4 px-5 py-3">
-                <div className="w-9 h-9 rounded-full bg-elos-50 flex items-center justify-center text-sm font-medium text-elos-600 flex-shrink-0">
-                  {u.nome.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase()}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 truncate">{u.nome}</p>
-                  <p className="text-xs text-gray-400 truncate">{u.email}</p>
-                </div>
-                <span className={`badge ${COR_PERFIL[u.perfil] || 'badge-gray'}`}>
-                  {LABEL_PERFIL[u.perfil as PerfilUsuario]}
-                </span>
-                <div className="w-2 h-2 rounded-full bg-elos-400 flex-shrink-0" title="Ativo" />
-              </div>
+          <SectionHeader
+            titulo="Professores"
+            contagem={`${professores.length + convitesSemPerfil.length}`}
+            href="/dashboard/professores"
+          />
+          <div className="card">
+            {professores.map((p: any) => {
+              const podeConvidar = p.status_registro === 'registrado' || p.status_registro === 'convidado'
+              return (
+                <PessoaRow
+                  key={p.id}
+                  nome={p.nome || '(sem nome)'}
+                  email={p.email}
+                  etiqueta={PERFIL_LABEL['professor'] ?? 'Professor(a)'}
+                  registro={p.status_registro}
+                  ativo={p.ativo}
+                  fotoUrl={p.avatar_url}
+                >
+                  {podeConvidar && (
+                    <form action={convidarProfessor}>
+                      <input type="hidden" name="professor_id" value={p.id} />
+                      <button type="submit" className="btn-ghost btn-sm" title={p.status_registro === 'registrado' ? 'Enviar convite' : 'Reenviar convite'}>
+                        <i className="ti ti-send" aria-hidden="true" />
+                        {p.status_registro === 'registrado' ? 'Convidar' : 'Reenviar'}
+                      </button>
+                    </form>
+                  )}
+                  {p.ativo ? (
+                    <form action={desativarProfessor}>
+                      <input type="hidden" name="professor_id" value={p.id} />
+                      <button type="submit" className="btn-ghost btn-sm" title="Desativar">
+                        <i className="ti ti-circle-off" aria-hidden="true" />
+                      </button>
+                    </form>
+                  ) : (
+                    <form action={ativarProfessor}>
+                      <input type="hidden" name="professor_id" value={p.id} />
+                      <button type="submit" className="btn-ghost btn-sm" title="Reativar">
+                        <i className="ti ti-circle-check" aria-hidden="true" />
+                      </button>
+                    </form>
+                  )}
+                </PessoaRow>
+              )
+            })}
+            {convitesSemPerfil.map((c: any) => (
+              <ConviteRow key={c.id} nome={c.nome} email={c.email} enviado={c.enviado} conviteId={c.id} />
             ))}
-            {(!usuarios || usuarios.length === 0) && (
-              <div className="px-5 py-10 text-center text-sm text-gray-400">
-                Nenhum usuário ainda. Envie convites!
+            {professores.length === 0 && convitesSemPerfil.length === 0 && (
+              <div className="px-5 py-8 text-center text-sm text-gray-400">
+                Nenhum professor cadastrado.
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ── Alunos ──────────────────────────────────────────────────── */}
+        <section>
+          <SectionHeader
+            titulo="Alunos"
+            contagem={`${alunos?.length || 0}`}
+            href="/dashboard/alunos"
+          />
+          <div className="card">
+            {(alunos ?? []).map(a => {
+              const st = statusApp({ perfil_id: a.perfil_id, convite: conviteAluno[a.id] ?? null })
+              return (
+                <PessoaRow
+                  key={a.id}
+                  nome={a.nome}
+                  email={a.email}
+                  detalhe={`Matrícula ${a.matricula}`}
+                  etiqueta="Aluno(a)"
+                  registro={st}
+                  ativo={a.ativo}
+                  fotoUrl={(a as any).foto_url}
+                >
+                  {!a.perfil_id && a.email && (
+                    <form action={convidarAlunoForm}>
+                      <input type="hidden" name="aluno_id" value={a.id} />
+                      <button type="submit" className="btn-ghost btn-sm" title={st === 'convidado' ? 'Reenviar convite' : 'Enviar convite'}>
+                        <i className="ti ti-send" aria-hidden="true" />
+                        {st === 'convidado' ? 'Reenviar' : 'Convidar'}
+                      </button>
+                    </form>
+                  )}
+                  <Link href={`/dashboard/alunos/${a.id}`} className="btn-ghost btn-sm" title="Ver cadastro">
+                    <i className="ti ti-chevron-right" aria-hidden="true" />
+                  </Link>
+                </PessoaRow>
+              )
+            })}
+            {(!alunos || alunos.length === 0) && (
+              <div className="px-5 py-8 text-center text-sm text-gray-400">
+                Nenhum aluno cadastrado.
+              </div>
+            )}
+          </div>
+          <p className="text-xs text-gray-400 mt-2">
+            A situação do aluno é definida pela matrícula (rescisão de contrato) na ficha do aluno.
+          </p>
+        </section>
+
+        {/* ── Responsáveis ────────────────────────────────────────────── */}
+        <section>
+          <SectionHeader
+            titulo="Responsáveis"
+            contagem={`${responsaveis?.length || 0}`}
+            href="/dashboard/alunos"
+          />
+          <div className="card">
+            {(responsaveis ?? []).map((r: any) => {
+              const st = statusApp({ perfil_id: r.perfil_id, convite: conviteResp[r.id] ?? null })
+              return (
+                <PessoaRow
+                  key={r.id}
+                  nome={r.nome}
+                  email={r.email}
+                  detalhe={`${r.grau_parentesco || 'Responsável'} de ${r.aluno?.nome ?? '—'}`}
+                  etiqueta="Responsável"
+                  registro={st}
+                  ativo={null}
+                >
+                  {!r.perfil_id && r.email && (
+                    <form action={convidarResponsavelForm}>
+                      <input type="hidden" name="responsavel_id" value={r.id} />
+                      <input type="hidden" name="aluno_id" value={r.aluno_id} />
+                      <button type="submit" className="btn-ghost btn-sm" title={st === 'convidado' ? 'Reenviar convite' : 'Enviar convite'}>
+                        <i className="ti ti-send" aria-hidden="true" />
+                        {st === 'convidado' ? 'Reenviar' : 'Convidar'}
+                      </button>
+                    </form>
+                  )}
+                  <Link href={`/dashboard/alunos/${r.aluno_id}`} className="btn-ghost btn-sm" title="Ver cadastro do aluno">
+                    <i className="ti ti-chevron-right" aria-hidden="true" />
+                  </Link>
+                </PessoaRow>
+              )
+            })}
+            {(!responsaveis || responsaveis.length === 0) && (
+              <div className="px-5 py-8 text-center text-sm text-gray-400">
+                Nenhum responsável cadastrado.
               </div>
             )}
           </div>
